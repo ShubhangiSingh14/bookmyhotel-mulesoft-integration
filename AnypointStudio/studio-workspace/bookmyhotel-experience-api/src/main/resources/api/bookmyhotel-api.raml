@@ -1,0 +1,60 @@
+#%RAML 1.0
+title: BookMyHotel API
+version: v1
+baseUri: http://localhost:8081/api/v1
+
+securitySchemes:
+  basicAuth:
+    type: Basic Authentication
+securedBy: [ basicAuth ] 
+
+/register:
+  post:
+    description: Register a new traveller or agent
+    body:
+      application/json:
+         example:       
+           type: object
+           example: !include traveler-dataType.raml
+    responses:
+      201:
+        body:
+          application/json:
+            example:
+              message: "Registration successful"
+
+/search:
+  get:
+    description: Search hotels by city or country
+    queryParameters:
+      city:
+       type: string
+       required: true
+       example: "Delhi"
+    responses:
+      200:
+        body:
+          application/json:
+            type: !include hotel-search-dataType.raml
+
+/book:
+  post:
+    description: 
+    body:
+      application/json:
+        example:
+          "travellerId": "T123"
+          "hotelId": "H456"
+          "checkInDate": "2025-11-10"
+          "checkOutDate": "2025-11-12"
+    responses:
+      200:
+        body:
+          application/json:
+            example:
+              "message": "Hotel booked successfully"
+              "bookingId": "B123"
+
+
+              
+          

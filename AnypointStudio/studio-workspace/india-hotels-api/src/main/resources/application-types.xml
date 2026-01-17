@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<types:mule xmlns:types="http://www.mulesoft.org/schema/mule/types">
+  <types:catalog>
+    <types:type name="a" format="csv">
+      <types:shape format="weave" example="indian-hotels.csv"><![CDATA[%dw 2.0
+
+type a = Array<{|  hotelId: String,   hotelName: String,   city: String,   price: String|}> {"header": "true",
+"separator": ",",
+"headerLineNumber": "0",
+"isQuotedString": "false"}
+
+]]></types:shape>
+      <types:properties>
+        <types:property name="headerLineNumber" value="0"/>
+        <types:property name="header" value="true"/>
+        <types:property name="isQuotedString" value="false"/>
+        <types:property name="separator" value=","/>
+      </types:properties>
+    </types:type>
+  </types:catalog>
+  <types:enrichment select="#a0078172-efae-40d7-b176-8cdd8c4680ef">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="a"/>
+        </types:message>
+      </types:input-event>
+    </types:processor-declaration>
+  </types:enrichment>
+</types:mule>

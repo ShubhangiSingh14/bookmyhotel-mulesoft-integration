@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="3f9ee338-3e3f-480b-8944-c0752e0cebd2" >
+		<db:my-sql-connection host="localhost" port="3306" user="root" password="Shubhangi@1414@14" database="bookmyhotel" />
+	</db:config>
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="12a984f7-b70b-456b-b5a9-9c43ce13355b" >
+		<http:listener-connection host="0.0.0.0" port="8088" />
+	</http:listener-config>
+	<flow name="root-flow">
+    <http:listener config-ref="HTTP_Listener_config" path="/" />
+    <set-payload value='{"message": "BookMyHotel System API is running on CloudHub"}'
+                 mimeType="application/json"/>
+</flow>
+	<flow name="users-system-apiFlow" doc:id="02398f3d-0cd6-41c6-a7d4-c85ccda1ed36" >
+		<http:listener doc:name="Listener" doc:id="42d592d6-ebcf-4fc6-b02e-b85d22c94a77" config-ref="HTTP_Listener_config" path="/api/traveler"/>
+		<ee:transform doc:name="Transform Message" doc:id="979d96ab-629c-4914-9cef-ae93d637792f" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+{
+  name: payload.name,
+  email: payload.email,
+  password: payload.password
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="3e69cd8f-551b-42ae-a671-fba18b3de3c0" message="Request received at System API. Payload before DB Insert: #[payload]"/>
+		<db:insert doc:name="Insert" doc:id="df0c8c3a-9016-4fca-8a2b-e80b3ac67696" config-ref="Database_Config">
+    <db:sql><![CDATA[INSERT INTO users (name, email, password)
+VALUES (:name, :email, :password)]]></db:sql>
+    <db:input-parameters><![CDATA[#[{
+        name: payload.name,
+        email: payload.email,
+        password: payload.password
+    }]]]></db:input-parameters>
+</db:insert>
+		<logger level="INFO" doc:name="Logger" doc:id="1ffc7ff4-314a-493c-b6d0-54836c1a20e6" message="Database Insert Successfully. Rows Affected: #[payload]"/>
+		<ee:transform doc:name="Transform Message" doc:id="a42c74db-6dca-4fa3-9f4a-c87db847e549" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "User registered successfully"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>

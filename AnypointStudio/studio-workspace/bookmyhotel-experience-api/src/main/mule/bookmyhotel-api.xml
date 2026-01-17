@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+    xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+    xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+    xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+    xmlns:http="http://www.mulesoft.org/schema/mule/http"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+    <!-- HTTP Listener -->
+    <http:listener-config name="bookmyhotel-api-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+
+    <!-- APIKit Config -->
+    <apikit:config name="bookmyhotel-api-config"
+                   api="bookmyhotel-api.raml"
+                   outboundHeadersMapName="outboundHeaders"
+                   httpStatusVarName="httpStatus" />
+
+    <!-- HTTP Request Config (to call Process API) -->
+    <http:request-config name="HTTP_Request_configuration" basePath="/api">
+        <http:request-connection host="localhost" port="8087" />
+    </http:request-config>
+
+    <!-- Main Flow -->
+    <flow name="bookmyhotel-api-main">
+        <http:listener config-ref="bookmyhotel-api-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="bookmyhotel-api-config" />
+    </flow>
+
+    <!-- Console Flow -->
+    <flow name="bookmyhotel-api-console">
+        <http:listener config-ref="bookmyhotel-api-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+        </http:listener>
+        <apikit:console config-ref="bookmyhotel-api-config" />
+    </flow>
+
+    <!-- GET /search -->
+    <flow name="get:\search:bookmyhotel-api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  hotelId: 101,
+  hotelName: "Taj Mahal",
+  city: "Delhi"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+
+    <!-- POST /book -->
+    <flow name="post:\book:application\json:bookmyhotel-api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Hotel booked successfully",
+  bookingId: "B123"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+
+    <!-- POST /register -->
+    <flow name="post:\register:application\json:bookmyhotel-api-config">
+        <logger level="INFO" message="Experience API - Request received for registration: #[payload]" />
+
+        <logger level="INFO" message="Experience API - Sending request to Process API (port 8087): #[payload]" />
+
+        <http:request method="POST" config-ref="HTTP_Request_configuration" path="/register" outputMimeType="application/json">
+            <http:body><![CDATA[#[payload]]]></http:body>
+        </http:request>
+
+        <logger level="INFO" message="Experience API - Received response from Process API, Response: #[payload]" />
+    </flow>
+    
+    <flow name="root-flow">
+    <http:listener config-ref="bookmyhotel-api-httpListenerConfig" path="/" />
+    <set-payload value='{"message": "BookMyHotel Experience API is running successfully on CloudHub"}' mimeType="application/json"/>
+</flow>
+
+</mule>

@@ -1,0 +1,23 @@
+#%RAML 1.0
+title: india-hotels-api 
+version: v1
+baseUri: http://localhost:8098/api
+mediaType: 
+- application/json
+
+/hotels:
+  get:
+    description: Retreive all hotels in India
+    responses:
+      200:
+        body:
+          application/json:
+            example:
+              [
+                {
+                  "hotelId": 101,
+                  "hotelName": "Taj Palace",
+                  "city": "Delhi",
+                  "price": 8000
+                }
+              ]

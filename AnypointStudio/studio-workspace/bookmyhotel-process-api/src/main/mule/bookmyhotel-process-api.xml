@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ibm-mq="http://www.mulesoft.org/schema/mule/ibm-mq" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/ibm-mq http://www.mulesoft.org/schema/mule/ibm-mq/current/mule-ibm-mq.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="9dd4af4b-b131-4f64-b338-62ee3df0cfb5" >
+		<http:listener-connection host="0.0.0.0" port="8087"/>
+	</http:listener-config>
+	<flow name="bookmyhotel-process-apiFlow" doc:id="9b582914-135b-430a-95fd-d912692b9ab3" >
+		<http:listener doc:name="Listener" doc:id="340f475f-ad8c-4740-a84d-385e10de8263" config-ref="HTTP_Listener_config" path="/api/register"/>
+		<logger level="INFO" doc:name="Logger" doc:id="7f373dd7-6ab9-496a-8553-81cfd838478f" message="Received request from Experience API"/>
+		<ee:transform doc:name="Transform Message" doc:id="e4159098-7b03-4b55-b11b-0fad426267de" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+    name: payload.name,
+    email: payload.email,
+    password: payload.password
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<http:request doc:name="Request" doc:id="1d6a3f91-f8ac-4e00-b53a-217c2a6ef871" method="POST" url="https://users-system-api-fkx0gf.5sc6y6-3.usa-e2.cloudhub.io/api/traveler">
+			<http:body><![CDATA[#[payload]]]></http:body>
+		</http:request>
+		<logger level="INFO" doc:name="Logger" doc:id="6f1b90f2-ada2-44ae-9656-1a641797566f" message="System API called successfully with response #[payload]"/>	
+	</flow>
+	<flow name="root-flow">
+    <http:listener config-ref="HTTP_Listener_config" path="/" />
+    <set-payload value='{"message": "BookMyHotel Process API is running on CloudHub"}'
+                 mimeType="application/json"/>
+</flow>
+</mule>
